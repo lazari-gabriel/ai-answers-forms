@@ -135,7 +135,27 @@
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
+  function isMicrosoftForms() {
+    return /(^|\.)(forms\.office\.com|forms\.microsoft\.com|forms\.cloud\.microsoft)$/i.test(
+      window.location.hostname
+    );
+  }
+
   function getFormMeta() {
+    if (isMicrosoftForms()) {
+      const titleEl =
+        document.querySelector('[data-automation-id="formTitle"]') ||
+        document.querySelector('[role="heading"][aria-level="1"]') ||
+        document.querySelector("h1");
+      const descEl =
+        document.querySelector('[data-automation-id="formSubTitle"]') ||
+        document.querySelector('[data-automation-id="formDescription"]');
+      return {
+        formTitle: cleanText(titleEl?.textContent || document.title),
+        formDescription: cleanText(descEl?.textContent || "")
+      };
+    }
+
     const titleEl =
       document.querySelector('[role="heading"][aria-level="1"]') ||
       document.querySelector(".F9yp7e") ||
@@ -174,8 +194,41 @@
     return "";
   }
 
+  function extractMicrosoftOptionText(el) {
+    const choiceWrap =
+      el.closest('[data-automation-id="choiceItem"]') ||
+      el.closest('[data-automation-id="radioChoice"]') ||
+      el.closest('[data-automation-id="checkboxChoice"]') ||
+      el.closest("label");
+
+    if (choiceWrap) {
+      const explicitLabel =
+        choiceWrap.querySelector('[data-automation-id="ai-choice-text-label"]') ||
+        choiceWrap.querySelector(".text-format-content") ||
+        choiceWrap.querySelector("span.text-format-content");
+      if (explicitLabel && cleanText(explicitLabel.textContent)) {
+        return cleanText(explicitLabel.textContent);
+      }
+      const labelText = cleanText(choiceWrap.textContent);
+      if (labelText) return labelText;
+    }
+
+    const valAttr = el.getAttribute("value");
+    if (valAttr && valAttr.toLowerCase() !== "on") {
+      return cleanText(valAttr);
+    }
+
+    const aria = el.getAttribute("aria-label");
+    if (aria) return cleanText(aria);
+
+    return cleanText(el.textContent || "");
+  }
+
   function getOptionHighlightTarget(el) {
     return (
+      el.closest('[data-automation-id="choiceItem"]') ||
+      el.closest('[data-automation-id="radioChoice"]') ||
+      el.closest('[data-automation-id="checkboxChoice"]') ||
       el.closest("label") ||
       el.closest(".docssharedWizToggleLabeledContainer") ||
       el.closest(".nWQGrd") ||
@@ -184,7 +237,216 @@
     );
   }
 
+  function extractMicrosoftQuestions() {
+    let candidates = Array.from(
+      document.querySelectorAll('[data-automation-id="questionItem"]')
+    );
+    if (candidates.length === 0) {
+      candidates = Array.from(
+        document.querySelectorAll('[data-automation-id="questionWrapper"]')
+      );
+    }
+    if (candidates.length === 0) {
+      const titles = Array.from(
+        document.querySelectorAll('[data-automation-id="questionTitle"]')
+      );
+      candidates = titles
+        .map((t) => t.closest('[role="group"]') || t.parentElement?.parentElement || t.parentElement)
+        .filter((el, idx, arr) => el && arr.indexOf(el) === idx);
+    }
+
+    const extracted = [];
+    state.questionsById.clear();
+
+    candidates.forEach((container) => {
+      const titleRoot =
+        container.querySelector('[data-automation-id="questionTitle"]') ||
+        container.querySelector('[role="heading"]') ||
+        container.querySelector("h2, h3");
+
+      const titleFormattedEls = titleRoot
+        ? Array.from(titleRoot.querySelectorAll(".text-format-content"))
+        : [];
+      const titleFormattedText = titleFormattedEls
+        .map((el) => cleanText(el.textContent))
+        .filter(Boolean)
+        .join(" ");
+      const title = cleanText(titleFormattedText || titleRoot?.textContent || "");
+      if (!title) return;
+
+      const descEl = container.querySelector('[data-automation-id="questionSubTitle"]');
+      const description = cleanText(descEl?.textContent || "");
+
+      const table = container.querySelector("table");
+      const tableRadioRows = table
+        ? Array.from(table.querySelectorAll("tbody tr, tr")).filter(
+            (tr) => tr.querySelectorAll('input[type="radio"], [role="radio"]').length > 0
+          )
+        : [];
+      const radioGroups = Array.from(container.querySelectorAll('[role="radiogroup"]'));
+      const nativeCheckboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
+      const roleCheckboxes = Array.from(container.querySelectorAll('[role="checkbox"]'));
+      const checkboxes = nativeCheckboxes.length > 0 ? nativeCheckboxes : roleCheckboxes;
+
+      const nativeRadios = Array.from(container.querySelectorAll('input[type="radio"]'));
+      const roleRadios = Array.from(container.querySelectorAll('[role="radio"]'));
+      const radios = nativeRadios.length > 0 ? nativeRadios : roleRadios;
+
+      const nativeSelect = container.querySelector("select");
+      const customDropdown = container.querySelector(
+        '[role="combobox"], [aria-haspopup="listbox"], [role="listbox"], [data-automation-id*="dropdown"]'
+      );
+      const textarea = container.querySelector("textarea");
+      const textInput = container.querySelector(
+        'input[data-automation-id="textInput"], input[type="text"], input[type="email"], input[type="number"], input[type="url"], input[type="date"], input[type="time"], input:not([type])'
+      );
+
+      let type = null;
+      let options = [];
+      let optionElements = [];
+      let rows = [];
+      let columns = [];
+      let gridRowElements = [];
+      let inputElement = null;
+      let listboxElement = null;
+      let selectElement = null;
+
+      if (tableRadioRows.length > 0) {
+        type = "grid_radio";
+        const headerCells = Array.from(
+          table.querySelectorAll("thead th, thead td, tr:first-child th")
+        )
+          .map((th) => cleanText(th.textContent))
+          .filter(Boolean);
+        columns = headerCells;
+
+        tableRadioRows.forEach((tr) => {
+          const rowRadios = Array.from(tr.querySelectorAll('input[type="radio"], [role="radio"]'));
+          if (rowRadios.length === 0) return;
+          const firstCell = tr.querySelector("th, td");
+          const rowLabel =
+            cleanText(firstCell?.textContent || "") ||
+            cleanText(tr.getAttribute("aria-label") || "") ||
+            `Linha ${rows.length + 1}`;
+          if (columns.length === 0) {
+            columns = rowRadios.map(
+              (r, idx) => extractMicrosoftOptionText(r) || `Coluna ${idx + 1}`
+            );
+          }
+          rows.push(rowLabel);
+          gridRowElements.push(rowRadios);
+        });
+      } else if (radioGroups.length > 1) {
+        type = "grid_radio";
+        radioGroups.forEach((rg) => {
+          const rowRadios = Array.from(rg.querySelectorAll('input[type="radio"], [role="radio"]'));
+          if (rowRadios.length === 0) return;
+          const rowLabel =
+            cleanText(rg.getAttribute("aria-label") || "") || `Linha ${rows.length + 1}`;
+          if (columns.length === 0) {
+            columns = rowRadios.map(
+              (r, idx) => extractMicrosoftOptionText(r) || `Coluna ${idx + 1}`
+            );
+          }
+          rows.push(rowLabel);
+          gridRowElements.push(rowRadios);
+        });
+      } else if (checkboxes.length > 0) {
+        type = "checkbox";
+        checkboxes.forEach((cb) => {
+          const text = extractMicrosoftOptionText(cb);
+          if (text) {
+            options.push(text);
+            optionElements.push(cb);
+          }
+        });
+      } else if (radios.length > 0) {
+        const rawTexts = radios.map((r) => extractMicrosoftOptionText(r));
+        const allNumeric =
+          radios.length >= 2 && rawTexts.every((t) => /^\d+$/.test(t));
+        const leftLabel = cleanText(
+          container.querySelector('[data-automation-id="npsLeftLabel"]')?.textContent || ""
+        );
+        const rightLabel = cleanText(
+          container.querySelector('[data-automation-id="npsRightLabel"]')?.textContent || ""
+        );
+
+        type = allNumeric ? "linear_scale" : "multiple_choice";
+        radios.forEach((r, idx) => {
+          let text = rawTexts[idx];
+          if (!text) return;
+          if (type === "linear_scale") {
+            if (idx === 0 && leftLabel) text = `${text} (${leftLabel})`;
+            if (idx === radios.length - 1 && rightLabel) text = `${text} (${rightLabel})`;
+          }
+          options.push(text);
+          optionElements.push(r);
+        });
+      } else if (nativeSelect) {
+        type = "dropdown";
+        selectElement = nativeSelect;
+        Array.from(nativeSelect.options).forEach((opt, idx) => {
+          const val = cleanText(opt.textContent || opt.value);
+          if (!val || (idx === 0 && !opt.value)) return;
+          options.push(val);
+          optionElements.push(opt);
+        });
+      } else if (customDropdown) {
+        type = "dropdown";
+        listboxElement = customDropdown;
+        const rawOpts = Array.from(container.querySelectorAll('[role="option"]'));
+        rawOpts.forEach((opt) => {
+          const val = cleanText(opt.getAttribute("data-value") || opt.textContent);
+          if (!val) return;
+          options.push(val);
+          optionElements.push(opt);
+        });
+      } else if (textarea) {
+        type = "paragraph";
+        inputElement = textarea;
+      } else if (textInput) {
+        type = "short_text";
+        inputElement = textInput;
+      }
+
+      if (!type) return;
+
+      const id = `q-${extracted.length}`;
+      const questionRecord = {
+        id,
+        type,
+        title,
+        description,
+        options,
+        rows,
+        columns,
+        container,
+        optionElements,
+        gridRowElements,
+        inputElement,
+        listboxElement,
+        selectElement
+      };
+
+      state.questionsById.set(id, questionRecord);
+      extracted.push({
+        id,
+        type,
+        title,
+        description,
+        options,
+        rows,
+        columns
+      });
+    });
+
+    return extracted;
+  }
+
   function extractQuestions() {
+    if (isMicrosoftForms()) {
+      return extractMicrosoftQuestions();
+    }
     const allListItems = Array.from(document.querySelectorAll('form [role="listitem"]'));
     const topLevelItems = allListItems.filter((item) => {
       const parentItem = item.parentElement?.closest('[role="listitem"]');
@@ -434,21 +696,59 @@
     return [];
   }
 
+  function isOptionChecked(el) {
+    if (!el) return false;
+    if (el.tagName === "INPUT" && (el.type === "radio" || el.type === "checkbox")) {
+      return Boolean(el.checked);
+    }
+    return (
+      el.getAttribute("aria-checked") === "true" ||
+      el.getAttribute("aria-pressed") === "true"
+    );
+  }
+
   async function applyDropdownAnswer(question, targetText) {
+    if (!targetText) return false;
+    const targetLower = targetText.toLowerCase();
+
+    // Suporte a <select> nativo (Microsoft Forms / HTML padrão)
+    if (question.selectElement) {
+      const sel = question.selectElement;
+      const optMatch = Array.from(sel.options).find((opt) => {
+        const val = cleanText(opt.textContent || opt.value).toLowerCase();
+        return val === targetLower || (val && val.includes(targetLower));
+      });
+      if (!optMatch) return false;
+
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLSelectElement.prototype,
+        "value"
+      )?.set;
+      if (setter) {
+        setter.call(sel, optMatch.value);
+      } else {
+        sel.value = optMatch.value;
+      }
+      sel.dispatchEvent(new Event("input", { bubbles: true }));
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    }
+
     const listbox = question.listboxElement;
-    if (!listbox || !targetText) return false;
+    if (!listbox) return false;
 
     listbox.click();
-    await sleep(160);
+    await sleep(180);
 
     const popupOptions = Array.from(
-      document.querySelectorAll('.OA0qNb [role="option"], [role="listbox"] [role="option"]')
+      document.querySelectorAll(
+        '.OA0qNb [role="option"], [role="listbox"] [role="option"], [role="option"], .ms-Dropdown-item'
+      )
     ).filter((opt) => {
       const rect = opt.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
     });
 
-    const targetLower = targetText.toLowerCase();
     const match = popupOptions.find((opt) => {
       const val = cleanText(opt.getAttribute("data-value") || opt.textContent).toLowerCase();
       return val === targetLower || (val && val.includes(targetLower));
@@ -460,7 +760,6 @@
       return true;
     }
 
-    // Fecha o dropdown se não encontrou
     document.body.click();
     return false;
   }
@@ -470,7 +769,7 @@
       const indices = resolveMatchedIndices(question, answerObj);
       if (indices.length > 0) {
         const target = question.optionElements[indices[0]];
-        if (target && target.getAttribute("aria-checked") !== "true") {
+        if (target && !isOptionChecked(target)) {
           target.click();
         }
         return true;
@@ -483,9 +782,9 @@
       if (indices.length === 0) return false;
       const targetSet = new Set(indices);
       question.optionElements.forEach((el, idx) => {
-        const isChecked = el.getAttribute("aria-checked") === "true";
+        const checked = isOptionChecked(el);
         const shouldCheck = targetSet.has(idx);
-        if (isChecked !== shouldCheck) {
+        if (checked !== shouldCheck) {
           el.click();
         }
       });
@@ -495,7 +794,9 @@
     if (question.type === "dropdown") {
       const indices = resolveMatchedIndices(question, answerObj);
       const targetText =
-        indices.length > 0 ? question.options[indices[0]] : cleanText(answerObj.answer);
+        indices.length > 0
+          ? question.options[indices[0]]
+          : cleanText(normalizeAnswerString(answerObj.answer));
       return await applyDropdownAnswer(question, targetText);
     }
 
@@ -508,7 +809,7 @@
         if (!rowEls || !Array.isArray(colIndices)) return;
         colIndices.forEach((colIdx) => {
           const el = rowEls[Number(colIdx)];
-          if (el && el.getAttribute("aria-checked") !== "true") {
+          if (el && !isOptionChecked(el)) {
             el.click();
             appliedAny = true;
           }
@@ -519,7 +820,7 @@
 
     if ((question.type === "short_text" || question.type === "paragraph") && question.inputElement) {
       question.inputElement.focus();
-      setInputNativeValue(question.inputElement, answerObj.answer || "");
+      setInputNativeValue(question.inputElement, normalizeAnswerString(answerObj.answer));
       return true;
     }
 

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Formulários de Respostas com IA",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA8xjD8L7Dn7eQNJ4ctH2+eR5p+3ndxt4OVRmyE4V/Z2BE3ZHl/Qy6pqL7C0pDrVaotjgz7kfgknziTPVc+9z4Dg79pwoslPJkEMtTozvV84eLJs2N+jb1ZVd0sy/wpYBL3d/nNEemvH//Sp1D7NkGrlL9L5aqJxzwltR80F15BGmOC8U2HK5KZ/KieIAsdrbwfmrHohZpwr/MU0YsBGp+SzyzNUgnzeXMaZIfT+i32HieTeCtofvijhi3USM3yT9RVHdbYEd8BCXztDFdCiAcK8f+v1XohIJ5VLrvdpucYeXfQsF6g4Ip0B3KdFy2xGtkLdDVH4pegoFZh5vQ8fCRnQIDAQAB",
-  "description": "Resolve questionários do Google Forms usando ChatGPT ou Google Gemini em tempo real, com preenchimento automático, sincronização na conta Google e modo discreto.",
+  "description": "Resolve questionários do Google Forms e Microsoft Forms usando ChatGPT ou Google Gemini em tempo real, com preenchimento automático, sincronização na conta Google e modo discreto.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -16,6 +16,9 @@
   ],
   "host_permissions": [
     "https://docs.google.com/forms/*",
+    "https://forms.office.com/*",
+    "https://forms.microsoft.com/*",
+    "https://forms.cloud.microsoft/*",
     "https://api.openai.com/*",
     "https://generativelanguage.googleapis.com/*"
   ],
@@ -39,7 +42,10 @@
   "content_scripts": [
     {
       "matches": [
-        "https://docs.google.com/forms/*"
+        "https://docs.google.com/forms/*",
+        "https://forms.office.com/*",
+        "https://forms.microsoft.com/*",
+        "https://forms.cloud.microsoft/*"
       ],
       "js": [
         "content.js"

@@ -16,7 +16,22 @@ const DEFAULT_SETTINGS = {
   compactMode: false
 };
 
-const FORM_URL_PATTERNS = ["https://docs.google.com/forms/*"];
+const FORM_URL_PATTERNS = [
+  "https://docs.google.com/forms/*",
+  "https://forms.office.com/*",
+  "https://forms.microsoft.com/*",
+  "https://forms.cloud.microsoft/*"
+];
+
+function isSupportedFormUrl(url) {
+  if (!url) return false;
+  return (
+    url.startsWith("https://docs.google.com/forms/") ||
+    url.startsWith("https://forms.office.com/") ||
+    url.startsWith("https://forms.microsoft.com/") ||
+    url.startsWith("https://forms.cloud.microsoft/")
+  );
+}
 const EXCLUDED_GEMINI_MODEL_RE =
   /(tts|live|audio|image|imagen|veo|embedding|robotics|transcribe|computer-use|deep-research|aqa|bison|gecko)/i;
 
@@ -121,7 +136,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 
 chrome.commands.onCommand.addListener(async (command) => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || !tab.id || !tab.url || !tab.url.startsWith("https://docs.google.com/forms/")) {
+  if (!tab || !tab.id || !isSupportedFormUrl(tab.url)) {
     return;
   }
 
@@ -200,7 +215,7 @@ function buildSystemPrompt(settings) {
     : "Deixe 'explanation' como string vazia \"\".";
 
   return [
-    "Você responde questionários do Google Forms com precisão e rapidez.",
+    "Você responde questionários (Google Forms e Microsoft Forms) com precisão e rapidez.",
     languageRule,
     explanationRule,
     "Para cada item de 'perguntas', devolva um objeto em 'answers' preservando EXATAMENTE o mesmo 'id':",

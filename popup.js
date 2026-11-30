@@ -238,17 +238,30 @@ function setFormActionsEnabled(enabled) {
   els.btnClearAnswers.disabled = !enabled;
 }
 
+function getFormPlatformName(url) {
+  if (!url) return null;
+  if (url.startsWith("https://docs.google.com/forms/")) return "Google Forms";
+  if (
+    url.startsWith("https://forms.office.com/") ||
+    url.startsWith("https://forms.microsoft.com/") ||
+    url.startsWith("https://forms.cloud.microsoft/")
+  ) {
+    return "Microsoft Forms";
+  }
+  return null;
+}
+
 async function refreshTabStatus() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const isForm = Boolean(
-    tab && tab.id && tab.url && tab.url.startsWith("https://docs.google.com/forms/")
-  );
+  const platformName = getFormPlatformName(tab?.url);
+  const isForm = Boolean(tab && tab.id && platformName);
 
   if (!isForm) {
     activeFormTabId = null;
     els.pageStatusBadge.textContent = "Fora do Forms";
     els.pageStatusBadge.className = "status-pill neutral";
-    els.pageInfo.textContent = "Abra um questionário do Google Forms para obter respostas.";
+    els.pageInfo.textContent =
+      "Abra um questionário do Google Forms ou Microsoft Forms para obter respostas.";
     setFormActionsEnabled(false);
     return;
   }
@@ -256,7 +269,7 @@ async function refreshTabStatus() {
   activeFormTabId = tab.id;
   try {
     const status = await chrome.tabs.sendMessage(tab.id, { action: "GET_STATUS" });
-    els.pageStatusBadge.textContent = "Google Forms ativo";
+    els.pageStatusBadge.textContent = `${platformName} ativo`;
     els.pageStatusBadge.className = "status-pill active";
     setFormActionsEnabled(true);
 
@@ -277,7 +290,7 @@ async function refreshTabStatus() {
     els.pageStatusBadge.textContent = "Recarregue a aba";
     els.pageStatusBadge.className = "status-pill neutral";
     els.pageInfo.textContent =
-      "Recarregue a página do Google Forms (F5) após instalar ou atualizar a extensão.";
+      `Recarregue a página do ${platformName} (F5) após instalar ou atualizar a extensão.`;
     setFormActionsEnabled(false);
   }
 }
