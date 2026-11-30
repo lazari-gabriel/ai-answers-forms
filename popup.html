@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulários de Respostas com IA</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="Ícone" class="logo" />
+        <div>
+          <h1>Respostas com IA</h1>
+          <p class="subtitle">Google Forms + ChatGPT / Gemini</p>
+        </div>
+      </div>
+      <span id="pageStatusBadge" class="status-pill neutral">Verificando...</span>
+    </header>
+
+    <section class="card actions-card" id="actionsSection">
+      <div class="section-title">Ações no Formulário</div>
+      <div class="action-buttons">
+        <button type="button" id="btnGetAnswers" class="btn btn-primary">
+          <span>✦ Obter respostas</span>
+          <kbd>Alt+G</kbd>
+        </button>
+        <div class="action-row">
+          <button type="button" id="btnToggleAnswers" class="btn btn-secondary">
+            <span id="toggleLabel">Mostrar / Ocultar</span>
+            <kbd>Alt+H</kbd>
+          </button>
+          <button type="button" id="btnFillAll" class="btn btn-secondary btn-compact" title="Preencher todas as respostas carregadas">
+            Preencher todas
+          </button>
+        </div>
+        <button type="button" id="btnClearAnswers" class="btn btn-ghost">
+          Limpar respostas da página
+        </button>
+      </div>
+      <p id="pageInfo" class="hint-text">Abra um Google Forms para usar as ações rápidas.</p>
+    </section>
+
+    <section class="card settings-card">
+      <div class="section-title">Provedor de IA</div>
+
+      <div class="provider-tabs" role="tablist">
+        <button type="button" class="provider-tab active" data-provider="openai" role="tab">
+          ChatGPT (OpenAI)
+        </button>
+        <button type="button" class="provider-tab" data-provider="gemini" role="tab">
+          Google Gemini
+        </button>
+      </div>
+
+      <div class="field" id="openaiKeyWrap">
+        <label for="openaiApiKey">Chave da API OpenAI</label>
+        <div class="input-group">
+          <input
+            type="password"
+            id="openaiApiKey"
+            placeholder="sk-..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="icon-btn toggle-key-btn" data-target="openaiApiKey" title="Mostrar/ocultar chave">
+            👁
+          </button>
+        </div>
+        <span class="field-help">
+          Sincronizada na sua conta Google do Chrome. Crie em
+          <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a>.
+        </span>
+      </div>
+
+      <div class="field hidden" id="geminiKeyWrap">
+        <label for="geminiApiKey">Chave da API Google Gemini</label>
+        <div class="input-group">
+          <input
+            type="password"
+            id="geminiApiKey"
+            placeholder="AIza..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="icon-btn toggle-key-btn" data-target="geminiApiKey" title="Mostrar/ocultar chave">
+            👁
+          </button>
+        </div>
+        <span class="field-help">
+          Sincronizada na sua conta Google do Chrome. Crie grátis em
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>.
+        </span>
+      </div>
+
+      <div class="field-row">
+        <div class="field" id="openaiModelWrap">
+          <label for="openaiModel">Modelo ChatGPT</label>
+          <select id="openaiModel">
+            <option value="gpt-4o-mini">gpt-4o-mini (rápido)</option>
+            <option value="gpt-4o">gpt-4o (mais preciso)</option>
+            <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+            <option value="gpt-4.1">gpt-4.1</option>
+            <option value="custom">Outro modelo...</option>
+          </select>
+        </div>
+
+        <div class="field hidden" id="geminiModelWrap">
+          <div class="label-row">
+            <label for="geminiModel">Modelo Gemini</label>
+            <button type="button" id="btnRefreshGeminiModels" class="link-btn" title="Buscar modelos disponíveis para sua chave">
+              ↻ Atualizar
+            </button>
+          </div>
+          <select id="geminiModel">
+            <option value="gemini-3.8-flash">gemini-3.8-flash (recomendado)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (ultra rápido)</option>
+            <option value="gemini-3.8-pro">gemini-3.8-pro (preciso)</option>
+            <option value="custom">Outro modelo...</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="responseLanguage">Idioma</label>
+          <select id="responseLanguage">
+            <option value="same">Mesmo da pergunta</option>
+            <option value="pt-BR">Sempre Português</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field hidden" id="customModelWrap">
+        <label for="customModel">Nome do modelo personalizado</label>
+        <input type="text" id="customModel" placeholder="Ex.: gpt-4o-mini ou gemini-3.8-flash" />
+      </div>
+
+      <button type="button" id="btnAutoFindModel" class="btn btn-auto-find hidden">
+        ⚡ Testar modelos e escolher o mais rápido
+      </button>
+
+      <details class="advanced" id="openaiAdvancedWrap">
+        <summary>Opções avançadas (OpenAI compatível)</summary>
+        <div class="field">
+          <label for="apiUrl">Endpoint da API</label>
+          <input
+            type="url"
+            id="apiUrl"
+            placeholder="https://api.openai.com/v1/chat/completions"
+          />
+        </div>
+      </details>
+
+      <div class="divider"></div>
+      <div class="section-title">Comportamento e Aparência</div>
+
+      <div class="toggles">
+        <label class="checkbox-row highlight-toggle">
+          <input type="checkbox" id="autoFill" />
+          <span>Preencher formulário automaticamente ao obter respostas</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="autoHideCards" checked />
+          <span>Modo discreto: ocultar cards após responder e buscar discretamente</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="showExplanation" checked />
+          <span>Exibir explicação curta junto com a resposta</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="highlightOptions" checked />
+          <span>Destacar opção sugerida na lista</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="compactMode" />
+          <span>Modo compacto (cards menores e mais discretos)</span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label>Tema visual das respostas</label>
+        <div class="theme-picker" id="themePicker">
+          <button type="button" class="theme-chip active" data-theme="purple">
+            <span class="swatch swatch-purple"></span>Roxo
+          </button>
+          <button type="button" class="theme-chip" data-theme="dark">
+            <span class="swatch swatch-dark"></span>Escuro
+          </button>
+          <button type="button" class="theme-chip" data-theme="emerald">
+            <span class="swatch swatch-emerald"></span>Verde
+          </button>
+          <button type="button" class="theme-chip" data-theme="ocean">
+            <span class="swatch swatch-ocean"></span>Azul
+          </button>
+          <button type="button" class="theme-chip" data-theme="minimal">
+            <span class="swatch swatch-minimal"></span>Discreto
+          </button>
+        </div>
+      </div>
+
+      <div class="footer-buttons">
+        <button type="button" id="btnTestApi" class="btn btn-secondary">Testar API</button>
+        <button type="button" id="btnSave" class="btn btn-primary">Salvar configurações</button>
+      </div>
+
+      <div id="feedback" class="feedback hidden"></div>
+    </section>
+
+    <footer class="footer-note">
+      Dica: clique com o botão direito no Google Forms para acessar todas as opções.
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

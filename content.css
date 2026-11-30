@@ -1,0 +1,422 @@
+/* Estilos injetados na página do Google Forms - Formulários de Respostas com IA */
+
+:root {
+  --aif-bg: #f5f1ff;
+  --aif-loading-bg: #f8f7fc;
+  --aif-border: #d5c4ff;
+  --aif-accent: #673ab7;
+  --aif-accent-text: #5e35b1;
+  --aif-badge-bg: #ede7f6;
+  --aif-text: #1f1f1f;
+  --aif-muted: #4a4a55;
+  --aif-divider: #dcd0fa;
+  --aif-btn-bg: #ffffff;
+  --aif-btn-border: #d0c0f5;
+  --aif-btn-text: #5e35b1;
+  --aif-highlight-bg: rgba(103, 58, 183, 0.08);
+  --aif-highlight-outline: rgba(103, 58, 183, 0.45);
+  --aif-toast-bg: #2b2140;
+  --aif-toast-dot: #b388ff;
+}
+
+/* Tema Escuro (Dark) */
+html[data-ai-forms-theme="dark"] {
+  --aif-bg: #1e1e2e;
+  --aif-loading-bg: #242436;
+  --aif-border: #383854;
+  --aif-accent: #a78bfa;
+  --aif-accent-text: #ddd6fe;
+  --aif-badge-bg: #2e2a4a;
+  --aif-text: #f3f4f6;
+  --aif-muted: #c4c7d4;
+  --aif-divider: #3a3a58;
+  --aif-btn-bg: #2a2a40;
+  --aif-btn-border: #48486c;
+  --aif-btn-text: #e0d7ff;
+  --aif-highlight-bg: rgba(167, 139, 250, 0.14);
+  --aif-highlight-outline: rgba(167, 139, 250, 0.65);
+  --aif-toast-bg: #181825;
+  --aif-toast-dot: #a78bfa;
+}
+
+/* Tema Verde Esmeralda */
+html[data-ai-forms-theme="emerald"] {
+  --aif-bg: #ecfdf5;
+  --aif-loading-bg: #f3fdf8;
+  --aif-border: #a7f3d0;
+  --aif-accent: #059669;
+  --aif-accent-text: #047857;
+  --aif-badge-bg: #d1fae5;
+  --aif-text: #064e3b;
+  --aif-muted: #2d5a4b;
+  --aif-divider: #a7f3d0;
+  --aif-btn-bg: #ffffff;
+  --aif-btn-border: #6ee7b7;
+  --aif-btn-text: #047857;
+  --aif-highlight-bg: rgba(5, 150, 105, 0.09);
+  --aif-highlight-outline: rgba(5, 150, 105, 0.5);
+  --aif-toast-bg: #064e3b;
+  --aif-toast-dot: #6ee7b7;
+}
+
+/* Tema Azul Oceano */
+html[data-ai-forms-theme="ocean"] {
+  --aif-bg: #eff6ff;
+  --aif-loading-bg: #f5f9ff;
+  --aif-border: #bfdbfe;
+  --aif-accent: #2563eb;
+  --aif-accent-text: #1d4ed8;
+  --aif-badge-bg: #dbeafe;
+  --aif-text: #1e293b;
+  --aif-muted: #475569;
+  --aif-divider: #bfdbfe;
+  --aif-btn-bg: #ffffff;
+  --aif-btn-border: #93c5fd;
+  --aif-btn-text: #1d4ed8;
+  --aif-highlight-bg: rgba(37, 99, 235, 0.08);
+  --aif-highlight-outline: rgba(37, 99, 235, 0.45);
+  --aif-toast-bg: #1e3a5f;
+  --aif-toast-dot: #93c5fd;
+}
+
+/* Tema Minimalista / Discreto */
+html[data-ai-forms-theme="minimal"] {
+  --aif-bg: rgba(250, 250, 252, 0.92);
+  --aif-loading-bg: rgba(250, 250, 252, 0.85);
+  --aif-border: #e5e7eb;
+  --aif-accent: #9ca3af;
+  --aif-accent-text: #6b7280;
+  --aif-badge-bg: #f3f4f6;
+  --aif-text: #374151;
+  --aif-muted: #6b7280;
+  --aif-divider: #e5e7eb;
+  --aif-btn-bg: #ffffff;
+  --aif-btn-border: #e5e7eb;
+  --aif-btn-text: #4b5563;
+  --aif-highlight-bg: rgba(107, 114, 128, 0.06);
+  --aif-highlight-outline: rgba(156, 163, 175, 0.45);
+  --aif-toast-bg: #374151;
+  --aif-toast-dot: #d1d5db;
+}
+
+.ai-forms-answer-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--aif-bg);
+  border: 1px solid var(--aif-border);
+  border-left: 4px solid var(--aif-accent);
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  color: var(--aif-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+
+.ai-forms-answer-box.ai-forms-loading {
+  background: var(--aif-loading-bg);
+}
+
+.ai-forms-answer-box.ai-forms-error {
+  background: #fff5f5;
+  border-color: #f5c2c0;
+  border-left-color: #c5221f;
+  color: #7a1c19;
+}
+
+.ai-forms-error-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.ai-forms-answer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.ai-forms-badge-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ai-forms-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--aif-accent-text);
+  background: var(--aif-badge-bg);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.ai-forms-autofill-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.ai-forms-confidence {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.ai-forms-confidence.alta {
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.ai-forms-confidence.media {
+  background: #fef7e0;
+  color: #b06000;
+}
+
+.ai-forms-confidence.baixa {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+.ai-forms-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-forms-btn {
+  appearance: none;
+  border: 1px solid var(--aif-btn-border);
+  background: var(--aif-btn-bg);
+  color: var(--aif-btn-text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ai-forms-btn:hover {
+  background: var(--aif-accent);
+  border-color: var(--aif-accent);
+  color: #ffffff;
+}
+
+.ai-forms-btn.applied {
+  background: #e6f4ea;
+  border-color: #a8dab5;
+  color: #137333;
+}
+
+.ai-forms-answer-text {
+  font-size: 14px;
+  line-height: 1.48;
+  font-weight: 500;
+  color: var(--aif-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-forms-explanation {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--aif-divider);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--aif-muted);
+}
+
+/* Modo compacto */
+html.ai-forms-compact .ai-forms-answer-box {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-left-width: 3px;
+  box-shadow: none;
+}
+
+html.ai-forms-compact .ai-forms-answer-header {
+  margin-bottom: 3px;
+}
+
+html.ai-forms-compact .ai-forms-confidence,
+html.ai-forms-compact .ai-forms-explanation {
+  display: none !important;
+}
+
+html.ai-forms-compact .ai-forms-answer-text {
+  font-size: 13px;
+}
+
+html.ai-forms-compact .ai-forms-btn {
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+.ai-forms-spinner-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--aif-accent-text);
+}
+
+.ai-forms-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--aif-border);
+  border-top-color: var(--aif-accent);
+  border-radius: 50%;
+  animation: ai-forms-spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes ai-forms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Destaque sutil na opção sugerida */
+html:not(.ai-forms-hidden) .ai-forms-option-highlight {
+  background: var(--aif-highlight-bg) !important;
+  border-radius: 8px !important;
+  outline: 1.5px solid var(--aif-highlight-outline) !important;
+  outline-offset: 2px;
+  transition: background 0.2s ease, outline 0.2s ease;
+}
+
+/* Quando as respostas estiverem ocultas (Alt + H) */
+html.ai-forms-hidden .ai-forms-answer-box {
+  display: none !important;
+}
+
+/* Toast de notificação discreto */
+.ai-forms-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483647;
+  max-width: 360px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  background: var(--aif-toast-bg);
+  color: #ffffff;
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.ai-forms-toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ai-forms-toast.error {
+  background: #b3261e;
+}
+
+.ai-forms-toast.success {
+  background: #1e4620;
+}
+
+.ai-forms-toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--aif-toast-dot);
+  flex-shrink: 0;
+}
+
+.ai-forms-toast.error .ai-forms-toast-dot {
+  background: #ffb4ab;
+}
+
+.ai-forms-toast.success .ai-forms-toast-dot {
+  background: #81c995;
+}
+
+/* Indicador ultra-discreto no canto inferior direito durante a busca */
+.ai-forms-subtle-indicator {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2147483647;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(32, 33, 36, 0.45);
+  color: rgba(255, 255, 255, 0.88);
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.ai-forms-subtle-indicator.visible {
+  opacity: 0.72;
+}
+
+.ai-forms-subtle-indicator.error {
+  background: rgba(179, 38, 30, 0.78);
+  opacity: 0.92;
+}
+
+.ai-forms-subtle-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  animation: ai-forms-pulse 1.1s ease-in-out infinite;
+}
+
+.ai-forms-subtle-indicator.done .ai-forms-subtle-dot {
+  background: #81c995;
+  animation: none;
+}
+
+.ai-forms-subtle-indicator.error .ai-forms-subtle-dot {
+  background: #ffb4ab;
+  animation: none;
+}
+
+@keyframes ai-forms-pulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
